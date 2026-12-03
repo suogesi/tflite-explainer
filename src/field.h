@@ -10,11 +10,14 @@ enum type {
   U32,
   U64,
   BOOL,
-  ARRAYI32,
-  ARRAYU8,
+  BOOLS,
+  ARRAY_I32,
+  ARRAY_U8,
   TABLE,
   TABLES,
   STRING,
+  UNION_BUILTIN_OPTION,
+  UNION_BUILTIN_OPTION2,
 };
 
 struct field {

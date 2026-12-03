@@ -39,6 +39,8 @@ void explain_metadata(const uint8_t model[], bool touched[],
                       const size_t values[], size_t value_count);
 void explain_tensor(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
+void explain_operator(const uint8_t model[], bool touched[],
+                      const size_t values[], size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -166,7 +168,10 @@ void scan_string(const uint8_t model[], bool touched[], size_t base) {
 }
 
 void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
-                 size_t value_count) {}
+                 size_t value_count) {
+  fprintf(stderr, "a type with no need to explain shouldn't call explainer!");
+  abort();
+}
 
 void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
                   size_t value_count) {}
@@ -211,12 +216,15 @@ void explain_general(const uint8_t model[], bool touched[],
                content ? "true" : "false");
       break;
     }
-    case ARRAYI32:
+    case BOOLS: {
+      // TODO
+    }
+    case ARRAY_I32:
       log_info("%s.%s start", identifier, field.identifier);
       scan_array_i32(model, touched, values[value_index]);
       log_info("%s.%s end", identifier, field.identifier);
       break;
-    case ARRAYU8:
+    case ARRAY_U8:
       log_info("%s.%s start", identifier, field.identifier);
       scan_array_u8(model, touched, values[value_index]);
       log_info("%s.%s end", identifier, field.identifier);
@@ -234,6 +242,16 @@ void explain_general(const uint8_t model[], bool touched[],
     case STRING:
       log_info("%s.%s start", identifier, field.identifier);
       scan_string(model, touched, values[value_index]);
+      log_info("%s.%s end", identifier, field.identifier);
+      break;
+    case UNION_BUILTIN_OPTION:
+      log_info("%s.%s start", identifier, field.identifier);
+      // TODO
+      log_info("%s.%s end", identifier, field.identifier);
+      break;
+    case UNION_BUILTIN_OPTION2:
+      log_info("%s.%s start", identifier, field.identifier);
+      // TODO
       log_info("%s.%s end", identifier, field.identifier);
       break;
     default:
@@ -278,7 +296,7 @@ void explain_schema(const uint8_t model[], bool touched[],
           .explainer = explain_buffer,
       },
       {
-          .type = ARRAYI32,
+          .type = ARRAY_I32,
           .fallback = "<empty>",
           .identifier = "metadata_buffer",
           .explainer = explain_nop,
@@ -359,13 +377,13 @@ void explain_subgraph(const uint8_t model[], bool touched[],
           .explainer = explain_tensor,
       },
       {
-          .type = ARRAYI32,
+          .type = ARRAY_I32,
           .fallback = "<null>",
           .identifier = "inputs",
           .explainer = explain_nop,
       },
       {
-          .type = ARRAYI32,
+          .type = ARRAY_I32,
           .fallback = "1",
           .identifier = "outputs",
           .explainer = explain_nop,
@@ -374,7 +392,7 @@ void explain_subgraph(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "0",
           .identifier = "operators",
-          .explainer = explain_todo,
+          .explainer = explain_operator,
       },
       {
           .type = STRING,
@@ -398,7 +416,7 @@ void explain_buffer(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count) {
   const struct field fields[] = {
       {
-          .type = ARRAYU8,
+          .type = ARRAY_U8,
           .fallback = "<empty>",
           .identifier = "data",
           .explainer = explain_nop,
@@ -446,7 +464,7 @@ void explain_tensor(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count) {
   const struct field fields[] = {
       {
-          .type = ARRAYI32,
+          .type = ARRAY_I32,
           .fallback = "<empty>",
           .identifier = "shape",
           .explainer = explain_nop,
@@ -488,7 +506,7 @@ void explain_tensor(const uint8_t model[], bool touched[],
           .explainer = explain_todo,
       },
       {
-          .type = ARRAYI32,
+          .type = ARRAY_I32,
           .fallback = "<empty>",
           .identifier = "shape_signature",
           .explainer = explain_nop,
@@ -509,6 +527,87 @@ void explain_tensor(const uint8_t model[], bool touched[],
           .type = U32,
           .fallback = "0",
           .identifier = "external_buffer",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count,
+                  "schema.subgraphs.tensors", fields, field_count);
+}
+
+void explain_operator(const uint8_t model[], bool touched[],
+                      const size_t values[], size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = U32,
+          .fallback = "0",
+          .identifier = "opcode_index",
+          .explainer = explain_nop,
+      },
+      {
+          .type = ARRAY_I32,
+          .fallback = "<empty>",
+          .identifier = "inputs",
+          .explainer = explain_nop,
+      },
+      {
+          .type = ARRAY_I32,
+          .fallback = "<empty>",
+          .identifier = "outputs",
+          .explainer = explain_nop,
+      },
+      {
+          .type = UNION_BUILTIN_OPTION,
+          .fallback = "<null>",
+          .identifier = "builtin_options",
+          .explainer = explain_todo,
+      },
+      {
+          .type = ARRAY_U8,
+          .fallback = "<empty>",
+          .identifier = "custom_options",
+          .explainer = explain_todo,
+      },
+      {
+          .type = I8,
+          .fallback = "0",
+          .identifier = "custom_options_format",
+          .explainer = explain_nop,
+      },
+      {
+          .type = BOOLS,
+          .fallback = "<empty>",
+          .identifier = "mutating_variable_inputs",
+          .explainer = explain_todo,
+      },
+      {
+          .type = ARRAY_I32,
+          .fallback = "<empty>",
+          .identifier = "intermediates",
+          .explainer = explain_nop,
+      },
+      {
+          .type = U64,
+          .fallback = "0",
+          .identifier = "large_custom_options_offset",
+          .explainer = explain_nop,
+      },
+      {
+          .type = U64,
+          .fallback = "0",
+          .identifier = "large_custom_options_size",
+          .explainer = explain_todo,
+      },
+      {
+          .type = UNION_BUILTIN_OPTION2,
+          .fallback = "<null>",
+          .identifier = "builtin_options_2",
+          .explainer = explain_todo,
+      },
+      {
+          .type = I32,
+          .fallback = "-1",
+          .identifier = "debug_metadata_index",
           .explainer = explain_nop,
       },
   };
