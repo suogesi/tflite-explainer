@@ -29,10 +29,10 @@ void explain_general(const uint8_t model[], bool touched[],
                      size_t field_count);
 void explain_schema(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
-void explain_operator_codes(const uint8_t model[], bool touched[],
-                            const size_t values[], size_t value_count);
-void explain_subgraphs(const uint8_t model[], bool touched[],
-                       const size_t values[], size_t value_count);
+void explain_operator_code(const uint8_t model[], bool touched[],
+                           const size_t values[], size_t value_count);
+void explain_subgraph(const uint8_t model[], bool touched[],
+                      const size_t values[], size_t value_count);
 void explain_buffer(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
 void explain_metadata(const uint8_t model[], bool touched[],
@@ -257,13 +257,13 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "operator_codes",
-          .explainer = explain_operator_codes,
+          .explainer = explain_operator_code,
       },
       {
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "subgraphs",
-          .explainer = explain_subgraphs,
+          .explainer = explain_subgraph,
       },
       {
           .type = STRING,
@@ -316,8 +316,8 @@ void explain_schema(const uint8_t model[], bool touched[],
                   field_count);
 }
 
-void explain_operator_codes(const uint8_t model[], bool touched[],
-                            const size_t values[], size_t value_count) {
+void explain_operator_code(const uint8_t model[], bool touched[],
+                           const size_t values[], size_t value_count) {
   const struct field fields[] = {
       {
           .type = I8,
@@ -349,8 +349,8 @@ void explain_operator_codes(const uint8_t model[], bool touched[],
                   fields, field_count);
 }
 
-void explain_subgraphs(const uint8_t model[], bool touched[],
-                       const size_t values[], size_t value_count) {
+void explain_subgraph(const uint8_t model[], bool touched[],
+                      const size_t values[], size_t value_count) {
   const struct field fields[] = {
       {
           .type = TABLES,
