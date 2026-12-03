@@ -65,6 +65,7 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base,
   size_t limit = parse_i16(model, touched, vtable + 2);
   log_inner("limit: 0x%zX", limit);
 
+  // 记住我们有 union 类型，此时两个连续的 offset 会被用于表示一个值
   assert((guard_offset % 2 == 0) && "guard_offset should be an even!");
   size_t field_count = (guard_offset - 4) / 2;
   size_t fields[field_count];
@@ -89,4 +90,6 @@ void explain_schema(const uint8_t model[], bool touched[], size_t fields[],
                     size_t field_count) {
   uint32_t version = fields[0] == 0 ? 0 : parse_u32(model, touched, fields[0]);
   log_info("version: %u", version);
+
+  
 }
