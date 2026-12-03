@@ -5,6 +5,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+int16_t parse_i16(const uint8_t model[], bool touched[], size_t offset) {
+  uint16_t buffer = 0;
+  buffer |= (uint16_t)model[offset];
+  buffer |= (uint16_t)model[offset + 1] << 8;
+
+  memset(touched + offset, true, 2);
+
+  return (int16_t)buffer;
+}
+
 int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset) {
   uint32_t buffer = 0;
   buffer |= (uint32_t)model[offset];
