@@ -14,8 +14,8 @@ typedef void (*explainer_t)(const uint8_t[], bool[], size_t[], size_t);
 void scan_root(const uint8_t model[], bool touched[]);
 void scan_tabel(const uint8_t model[], bool touched[], size_t offset,
                 explainer_t explainer);
-void explain_schema(const uint8_t model[], bool touched[], size_t fields[],
-                    size_t field_count);
+void explain_schema(const uint8_t model[], bool touched[], size_t values[],
+                    size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -67,9 +67,9 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base,
 
   // 记住我们有 union 类型，此时两个连续的 offset 会被用于表示一个值
   assert((guard_offset % 2 == 0) && "guard_offset should be an even!");
-  size_t field_count = (guard_offset - 4) / 2;
-  size_t fields[field_count];
-  for (size_t i = 0; i < field_count; i++) {
+  size_t value_count = (guard_offset - 4) / 2;
+  size_t values[value_count];
+  for (size_t i = 0; i < value_count; i++) {
     size_t cur = vtable + 4 + i * 2;
     size_t offset = parse_i16(model, touched, cur);
     assert((offset < limit) && "offset in vtable should be less than limit!");
@@ -77,19 +77,17 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base,
 
     // offset 为 0 时，此项值缺省，此处应有 Option！
     if (offset == 0) {
-      fields[i] = 0;
+      values[i] = 0;
     } else {
-      fields[i] = base + offset;
+      values[i] = base + offset;
     }
   }
 
-  explainer(model, touched, fields, field_count);
+  explainer(model, touched, values, value_count);
 }
 
-void explain_schema(const uint8_t model[], bool touched[], size_t fields[],
-                    size_t field_count) {
-  uint32_t version = fields[0] == 0 ? 0 : parse_u32(model, touched, fields[0]);
+void explain_schema(const uint8_t model[], bool touched[], size_t values[],
+                    size_t value_count) {
+  uint32_t version = values[0] == 0 ? 0 : parse_u32(model, touched, values[0]);
   log_info("version: %u", version);
-
-  
 }
