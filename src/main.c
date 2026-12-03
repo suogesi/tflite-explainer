@@ -1,3 +1,4 @@
+#include "explainer.h"
 #include "field.h"
 #include "log.h"
 #include "model.h"
@@ -10,15 +11,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef void (*explainer_t)(const uint8_t[], bool[], size_t[], size_t);
-
 void scan_root(const uint8_t model[], bool touched[]);
 void scan_tabel(const uint8_t model[], bool touched[], size_t offset,
                 explainer_t explainer);
-void explain_nop(const uint8_t model[], bool touched[], size_t values[],
+void scan_tabels(const uint8_t model[], bool touched[], size_t base,
+                 explainer_t explainer);
+void scan_string(const uint8_t model[], bool touched[], size_t base);
+void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
                  size_t value_count);
-void explain_schema(const uint8_t model[], bool touched[], size_t values[],
-                    size_t value_count);
+void explain_general(const uint8_t model[], bool touched[],
+                     const size_t values[], size_t value_count,
+                     const char *identifier, const struct field fields[],
+                     size_t field_count);
+void explain_schema(const uint8_t model[], bool touched[],
+                    const size_t values[], size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -124,75 +130,34 @@ void scan_string(const uint8_t model[], bool touched[], size_t base) {
   free(s);
 }
 
-void explain_nop(const uint8_t model[], bool touched[], size_t values[],
+void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
                  size_t value_count) {}
 
-void explain_schema(const uint8_t model[], bool touched[], size_t values[],
-                    size_t value_count) {
-  const struct field fields[] = {
-      {
-          .type = U32,
-          .identifier = "version",
-      },
-      {
-          .type = TABLES,
-          .identifier = "operator_codes",
-      },
-      {
-          .type = TABLES,
-          .identifier = "subgraphs",
-      },
-      {
-          .type = STRING,
-          .identifier = "description",
-      },
-      {
-          .type = TABLES,
-          .identifier = "buffers",
-      },
-      {
-          .type = ARRAY,
-          .identifier = "metadata_buffer",
-      },
-      {
-          .type = TABLES,
-          .identifier = "metadata",
-      },
-      {
-          .type = TABLES,
-          .identifier = "signature_defs",
-      },
-      {
-          .type = TABLES,
-          .identifier = "external_buffer_groups",
-      },
-      {
-          .type = TABLES,
-          .identifier = "external_buffers",
-      },
-  };
-  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
-
+void explain_general(const uint8_t model[], bool touched[],
+                     const size_t values[], size_t value_count,
+                     const char *identifier, const struct field fields[],
+                     size_t field_count) {
   size_t value_index = 0;
   for (size_t i = 0; i < field_count; i++) {
     struct field field = fields[i];
     if (value_index >= value_count || values[value_index] == 0) {
-      log_info("schema.%s: %s", field.identifier, default_of(field.type));
+      log_info("%s.%s: %s", identifier, field.identifier,
+               default_of(field.type));
       value_index += size_of(field.type);
       continue;
     }
 
-    log_info("schema.%s start", field.identifier);
+    log_info("%s.%s start", identifier, field.identifier);
     switch (field.type) {
     case U32:;
       uint32_t content = parse_u32(model, touched, values[value_index]);
-      log_info("schema.%s: %u", field.identifier, content);
+      log_info("%s.%s: %u", identifier, field.identifier, content);
       break;
     case ARRAY:
       // TODO
       break;
     case TABLES:
-      scan_tabels(model, touched, values[value_index], explain_nop);
+      scan_tabels(model, touched, values[value_index], field.explainer);
       break;
     case STRING:
       scan_string(model, touched, values[value_index]);
@@ -201,7 +166,66 @@ void explain_schema(const uint8_t model[], bool touched[], size_t values[],
       fprintf(stderr, "switch for enum is not exausted!\n");
       abort();
     }
-    log_info("schema.%s end", field.identifier);
+    log_info("%s.%s end", identifier, field.identifier);
     value_index += size_of(field.type);
   }
+}
+
+void explain_schema(const uint8_t model[], bool touched[],
+                    const size_t values[], size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = U32,
+          .identifier = "version",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .identifier = "operator_codes",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .identifier = "subgraphs",
+          .explainer = explain_nop,
+      },
+      {
+          .type = STRING,
+          .identifier = "description",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .identifier = "buffers",
+          .explainer = explain_nop,
+      },
+      {
+          .type = ARRAY,
+          .identifier = "metadata_buffer",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .identifier = "metadata",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .identifier = "signature_defs",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .identifier = "external_buffer_groups",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .identifier = "external_buffers",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count, "schema", fields,
+                  field_count);
 }

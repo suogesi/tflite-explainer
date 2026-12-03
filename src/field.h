@@ -1,6 +1,7 @@
 #ifndef FIELD_H
 #define FIELD_H
 
+#include "explainer.h"
 #include <stddef.h>
 
 enum type {
@@ -13,6 +14,7 @@ enum type {
 struct field {
   enum type type;
   const char *identifier;
+  explainer_t explainer;
 };
 
 const char *default_of(enum type type);
