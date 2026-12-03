@@ -35,6 +35,8 @@ void explain_subgraphs(const uint8_t model[], bool touched[],
                        const size_t values[], size_t value_count);
 void explain_buffer(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
+void explain_metadata(const uint8_t model[], bool touched[],
+                      const size_t values[], size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -275,7 +277,7 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "metadata",
-          .explainer = explain_todo,
+          .explainer = explain_metadata,
       },
       {
           .type = TABLES,
@@ -404,4 +406,25 @@ void explain_buffer(const uint8_t model[], bool touched[],
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
   explain_general(model, touched, values, value_count, "schema.buffers", fields,
                   field_count);
+}
+
+void explain_metadata(const uint8_t model[], bool touched[],
+                      const size_t values[], size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = STRING,
+          .fallback = "<null>",
+          .identifier = "name",
+          .explainer = explain_nop,
+      },
+      {
+          .type = U32,
+          .fallback = "0",
+          .identifier = "buffer",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count, "schema.metadata",
+                  fields, field_count);
 }
