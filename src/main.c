@@ -16,6 +16,7 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t offset,
                 explainer_t explainer);
 void scan_tabels(const uint8_t model[], bool touched[], size_t base,
                  explainer_t explainer);
+void scan_array(const uint8_t model[], bool touched[], size_t base);
 void scan_string(const uint8_t model[], bool touched[], size_t base);
 void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
                  size_t value_count);
@@ -29,6 +30,8 @@ void explain_schema(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
 void explain_operator_codes(const uint8_t model[], bool touched[],
                             const size_t values[], size_t value_count);
+void explain_subgraphs(const uint8_t model[], bool touched[],
+                       const size_t values[], size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -124,6 +127,19 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
   }
 }
 
+// 其实是 i32 数组
+void scan_array(const uint8_t model[], bool touched[], size_t base) {
+  size_t offset = parse_i32(model, touched, base);
+  log_inner("array offset: 0x%zX", offset);
+  size_t array = base + offset;
+  size_t len = parse_i32(model, touched, array);
+  log_inner("array len: %zu", len);
+  for (size_t i = 0; i < len; i++) {
+    size_t member = array + 4 + i * 4;
+    log_info("array[%zu]: %d", i, parse_i32(model, touched, member));
+  }
+}
+
 void scan_string(const uint8_t model[], bool touched[], size_t base) {
   size_t offset = parse_i32(model, touched, base);
   log_inner("string offset: 0x%zX", offset);
@@ -171,8 +187,7 @@ void explain_general(const uint8_t model[], bool touched[],
     }
     case ARRAY:
       log_info("%s.%s start", identifier, field.identifier);
-      // TODO
-      abort();
+      scan_array(model, touched, values[value_index]);
       log_info("%s.%s end", identifier, field.identifier);
       break;
     case TABLES:
@@ -212,7 +227,7 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "subgraphs",
-          .explainer = explain_todo,
+          .explainer = explain_subgraphs,
       },
       {
           .type = STRING,
@@ -292,5 +307,50 @@ void explain_operator_codes(const uint8_t model[], bool touched[],
   };
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
   explain_general(model, touched, values, value_count, "schema.operator_codes",
+                  fields, field_count);
+}
+
+void explain_subgraphs(const uint8_t model[], bool touched[],
+                       const size_t values[], size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = TABLES,
+          .fallback = "0",
+          .identifier = "tensors",
+          .explainer = explain_todo,
+      },
+      {
+          .type = ARRAY,
+          .fallback = "<null>",
+          .identifier = "inputs",
+          .explainer = explain_nop,
+      },
+      {
+          .type = ARRAY,
+          .fallback = "1",
+          .identifier = "outputs",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .fallback = "0",
+          .identifier = "operators",
+          .explainer = explain_todo,
+      },
+      {
+          .type = STRING,
+          .fallback = "0",
+          .identifier = "name",
+          .explainer = explain_nop,
+      },
+      {
+          .type = I32,
+          .fallback = "0",
+          .identifier = "debug_metadata_index",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count, "schema.subgraphs",
                   fields, field_count);
 }
