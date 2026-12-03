@@ -59,8 +59,12 @@ void scan_root(const uint8_t model[], bool touched[]) {
 
 void scan_tabel(const uint8_t model[], bool touched[], size_t base,
                 explainer_t explainer) {
-  size_t vtable_reversed_offset = parse_i32(model, touched, base);
-  log_inner("vtable reversed offset: 0x%zX", vtable_reversed_offset);
+  int32_t vtable_reversed_offset = parse_i32(model, touched, base);
+  if (vtable_reversed_offset >= 0) {
+    log_inner("vtable reversed offset: 0x%X", vtable_reversed_offset);
+  } else {
+    log_inner("vtable reversed offset: -0x%X", -vtable_reversed_offset);
+  }
   size_t vtable = base - vtable_reversed_offset;
 
   size_t guard_offset = parse_i16(model, touched, vtable);
