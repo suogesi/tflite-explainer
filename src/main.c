@@ -36,10 +36,15 @@ end:
   return 0;
 }
 
+#define log_inner(format, ...)                                                 \
+  printf("\x1b[90m[INNER] " format "\x1b[0m\n", __VA_ARGS__)
+#define log_info(format, ...)                                                  \
+  printf("\x1b[93m[INFO] " format "\x1b[0m\n", __VA_ARGS__)
+
 void scan_root(const uint8_t model[], size_t offset) {
-  printf("[INNER] root: 0x%X\n", parse_i32(model, offset));
+  log_inner("root: 0x%X", parse_i32(model, offset));
   char *identifier = parse_ascii_string(model, offset + 4, 4);
-  printf("[INNER] identifier: %s\n", parse_ascii_string(model, offset + 4, 4));
+  log_info("identifier: %s", identifier);
   free(identifier);
 }
 
