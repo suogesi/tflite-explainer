@@ -24,6 +24,11 @@ int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset) {
   return (int32_t)parse_u32(model, touched, offset);
 }
 
+uint8_t parse_u8(const uint8_t model[], bool touched[], size_t offset) {
+  touched[offset] = true;
+  return model[offset];
+}
+
 uint32_t parse_u32(const uint8_t model[], bool touched[], size_t offset) {
   uint32_t buffer = 0;
   buffer |= (uint32_t)model[offset];
@@ -32,6 +37,22 @@ uint32_t parse_u32(const uint8_t model[], bool touched[], size_t offset) {
   buffer |= (uint32_t)model[offset + 3] << 24;
 
   memset(touched + offset, true, 4);
+
+  return buffer;
+}
+
+uint64_t parse_u64(const uint8_t model[], bool touched[], size_t offset) {
+  uint64_t buffer = 0;
+  buffer |= (uint64_t)model[offset];
+  buffer |= (uint64_t)model[offset + 1] << 8;
+  buffer |= (uint64_t)model[offset + 2] << 16;
+  buffer |= (uint64_t)model[offset + 3] << 24;
+  buffer |= (uint64_t)model[offset + 1] << 32;
+  buffer |= (uint64_t)model[offset + 2] << 40;
+  buffer |= (uint64_t)model[offset + 3] << 48;
+  buffer |= (uint64_t)model[offset + 3] << 56;
+
+  memset(touched + offset, true, 8);
 
   return buffer;
 }

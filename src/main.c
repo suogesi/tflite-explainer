@@ -16,7 +16,8 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t offset,
                 explainer_t explainer);
 void scan_tabels(const uint8_t model[], bool touched[], size_t base,
                  explainer_t explainer);
-void scan_array(const uint8_t model[], bool touched[], size_t base);
+void scan_array_i32(const uint8_t model[], bool touched[], size_t base);
+void scan_array_u8(const uint8_t model[], bool touched[], size_t base);
 void scan_string(const uint8_t model[], bool touched[], size_t base);
 void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
                  size_t value_count);
@@ -32,6 +33,8 @@ void explain_operator_codes(const uint8_t model[], bool touched[],
                             const size_t values[], size_t value_count);
 void explain_subgraphs(const uint8_t model[], bool touched[],
                        const size_t values[], size_t value_count);
+void explain_buffer(const uint8_t model[], bool touched[],
+                    const size_t values[], size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -127,8 +130,7 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
   }
 }
 
-// 其实是 i32 数组
-void scan_array(const uint8_t model[], bool touched[], size_t base) {
+void scan_array_i32(const uint8_t model[], bool touched[], size_t base) {
   size_t offset = parse_i32(model, touched, base);
   log_inner("array offset: 0x%zX", offset);
   size_t array = base + offset;
@@ -137,6 +139,18 @@ void scan_array(const uint8_t model[], bool touched[], size_t base) {
   for (size_t i = 0; i < len; i++) {
     size_t member = array + 4 + i * 4;
     log_info("array[%zu]: %d", i, parse_i32(model, touched, member));
+  }
+}
+
+void scan_array_u8(const uint8_t model[], bool touched[], size_t base) {
+  size_t offset = parse_u8(model, touched, base);
+  log_inner("array offset: 0x%zX", offset);
+  size_t array = base + offset;
+  size_t len = parse_u8(model, touched, array);
+  log_inner("array len: %zu", len);
+  for (size_t i = 0; i < len; i++) {
+    size_t member = array + 4 + i * 1;
+    log_info("array[%zu]: %d", i, parse_u8(model, touched, member));
   }
 }
 
@@ -185,9 +199,19 @@ void explain_general(const uint8_t model[], bool touched[],
       log_info("%s.%s: %u", identifier, field.identifier, content);
       break;
     }
-    case ARRAY:
+    case U64: {
+      uint64_t content = parse_u64(model, touched, values[value_index]);
+      log_info("%s.%s: %lu", identifier, field.identifier, content);
+      break;
+    }
+    case ARRAYI32:
       log_info("%s.%s start", identifier, field.identifier);
-      scan_array(model, touched, values[value_index]);
+      scan_array_i32(model, touched, values[value_index]);
+      log_info("%s.%s end", identifier, field.identifier);
+      break;
+    case ARRAYU8:
+      log_info("%s.%s start", identifier, field.identifier);
+      scan_array_u8(model, touched, values[value_index]);
       log_info("%s.%s end", identifier, field.identifier);
       break;
     case TABLES:
@@ -239,10 +263,10 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "buffers",
-          .explainer = explain_todo,
+          .explainer = explain_buffer,
       },
       {
-          .type = ARRAY,
+          .type = ARRAYI32,
           .fallback = "<empty>",
           .identifier = "metadata_buffer",
           .explainer = explain_nop,
@@ -320,13 +344,13 @@ void explain_subgraphs(const uint8_t model[], bool touched[],
           .explainer = explain_todo,
       },
       {
-          .type = ARRAY,
+          .type = ARRAYI32,
           .fallback = "<null>",
           .identifier = "inputs",
           .explainer = explain_nop,
       },
       {
-          .type = ARRAY,
+          .type = ARRAYI32,
           .fallback = "1",
           .identifier = "outputs",
           .explainer = explain_nop,
@@ -353,4 +377,31 @@ void explain_subgraphs(const uint8_t model[], bool touched[],
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
   explain_general(model, touched, values, value_count, "schema.subgraphs",
                   fields, field_count);
+}
+
+void explain_buffer(const uint8_t model[], bool touched[],
+                    const size_t values[], size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = ARRAYU8,
+          .fallback = "<empty>",
+          .identifier = "data",
+          .explainer = explain_nop,
+      },
+      {
+          .type = U64,
+          .fallback = "0",
+          .identifier = "offset",
+          .explainer = explain_nop,
+      },
+      {
+          .type = U64,
+          .fallback = "0",
+          .identifier = "size",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count, "schema.buffers", fields,
+                  field_count);
 }
