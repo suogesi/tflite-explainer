@@ -9,8 +9,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef void (*explainer_t)(const uint8_t[], bool[], size_t[], size_t);
+
 void scan_root(const uint8_t model[], bool touched[]);
-void scan_tabel(const uint8_t model[], bool touched[], size_t offset);
+void scan_tabel(const uint8_t model[], bool touched[], size_t offset,
+                explainer_t explainer);
+void explain_schema(const uint8_t model[], bool touched[], size_t fields[],
+                    size_t field_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -45,10 +50,11 @@ void scan_root(const uint8_t model[], bool touched[]) {
   log_info("identifier: %s", identifier);
   free(identifier);
 
-  scan_tabel(model, touched, root);
+  scan_tabel(model, touched, root, explain_schema);
 }
 
-void scan_tabel(const uint8_t model[], bool touched[], size_t base) {
+void scan_tabel(const uint8_t model[], bool touched[], size_t base,
+                explainer_t explainer) {
   size_t vtable_reversed_offset = parse_i32(model, touched, base);
   log_inner("vtable reversed offset: 0x%zX", vtable_reversed_offset);
   size_t vtable = base - vtable_reversed_offset;
@@ -60,13 +66,21 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base) {
   log_inner("limit: 0x%zX", limit);
 
   assert((guard_offset % 2 == 0) && "guard_offset should be an even!");
-  size_t offset_count = (guard_offset - 4) / 2;
-  size_t offsets[offset_count];
-  for (size_t i = 0; i < offset_count; i++) {
+  size_t field_count = (guard_offset - 4) / 2;
+  size_t fields[field_count];
+  for (size_t i = 0; i < field_count; i++) {
     size_t cur = vtable + 4 + i * 2;
-    offsets[i] = parse_i16(model, touched, cur);
-    assert((offsets[i] < limit) &&
-           "offset in vtable should be less than limit!");
-    log_inner("offsets[%zu]: 0x%zX", i, offsets[i]);
+    size_t offset = parse_i16(model, touched, cur);
+    assert((offset < limit) && "offset in vtable should be less than limit!");
+    log_inner("offsets[%zu]: 0x%zX", i, offset);
+
+    fields[i] = base + offset;
   }
+
+  explainer(model, touched, fields, field_count);
+}
+
+void explain_schema(const uint8_t model[], bool touched[], size_t fields[],
+                    size_t field_count) {
+  // uint32_t version =
 }
