@@ -109,6 +109,18 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
   }
 }
 
+void try_explain_tables(const uint8_t model[], bool touched[], size_t values[],
+                        size_t value_count, size_t index,
+                        const char *identifier, explainer_t explainer) {
+  if (index >= value_count || values[index] == 0) {
+    log_info("%s: <empty>", identifier);
+  } else {
+    log_info("%s start", identifier);
+    scan_tabels(model, touched, values[index], explainer);
+    log_info("%s end", identifier);
+  }
+}
+
 void explain_todo(const uint8_t model[], bool touched[], size_t values[],
                   size_t value_count) {}
 
@@ -117,8 +129,28 @@ void explain_schema(const uint8_t model[], bool touched[], size_t values[],
   uint32_t version = values[0] == 0 ? 0 : parse_u32(model, touched, values[0]);
   log_info("version: %u", version);
 
-  assert((values[1] != 0) && "unexpected default value!");
-  log_info("schema.operator_codes start");
-  scan_tabels(model, touched, values[1], explain_todo);
-  log_info("schema.operator_codes end");
+  try_explain_tables(model, touched, values, value_count, 1,
+                     "schema.operator_codes", explain_todo);
+
+  try_explain_tables(model, touched, values, value_count, 2, "schema.subgraphs",
+                     explain_todo);
+
+  // TODO: 3 description
+
+  try_explain_tables(model, touched, values, value_count, 4, "schema.buffers",
+                     explain_todo);
+
+  // TODO: 5 metadata_buffer
+
+  try_explain_tables(model, touched, values, value_count, 6, "schema.metadata",
+                     explain_todo);
+
+  try_explain_tables(model, touched, values, value_count, 7,
+                     "schema.signature_defs", explain_todo);
+
+  try_explain_tables(model, touched, values, value_count, 8,
+                     "schema.external_buffer_groups", explain_todo);
+
+  try_explain_tables(model, touched, values, value_count, 9,
+                     "schema.external_buffers", explain_todo);
 }
