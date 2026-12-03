@@ -9,8 +9,10 @@ enum type {
   I32,
   U32,
   U64,
+  BOOL,
   ARRAYI32,
   ARRAYU8,
+  TABLE,
   TABLES,
   STRING,
 };

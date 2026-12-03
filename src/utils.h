@@ -11,6 +11,7 @@ int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset);
 uint8_t parse_u8(const uint8_t model[], bool touched[], size_t offset);
 uint32_t parse_u32(const uint8_t model[], bool touched[], size_t offset);
 uint64_t parse_u64(const uint8_t model[], bool touched[], size_t offset);
+bool parse_bool(const uint8_t model[], bool touched[], size_t offset);
 char *parse_ascii_string(const uint8_t model[], bool touched[], size_t offset,
                          size_t len);
 

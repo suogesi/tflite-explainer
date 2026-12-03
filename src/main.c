@@ -37,6 +37,8 @@ void explain_buffer(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
 void explain_metadata(const uint8_t model[], bool touched[],
                       const size_t values[], size_t value_count);
+void explain_tensor(const uint8_t model[], bool touched[],
+                    const size_t values[], size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -64,27 +66,28 @@ end:
 }
 
 void scan_root(const uint8_t model[], bool touched[]) {
-  size_t root = parse_i32(model, touched, 0);
-  log_inner("root: 0x%zX", root);
-
   char *identifier = parse_ascii_string(model, touched, 4, 4);
   log_info("identifier: %s", identifier);
   free(identifier);
 
   log_info("schema start");
-  scan_tabel(model, touched, root, explain_schema);
+  scan_tabel(model, touched, 0, explain_schema);
   log_info("schema end");
 }
 
 void scan_tabel(const uint8_t model[], bool touched[], size_t base,
                 explainer_t explainer) {
-  int32_t vtable_reversed_offset = parse_i32(model, touched, base);
+  size_t offset = parse_i32(model, touched, base);
+  log_inner("table offset: 0x%zX", offset);
+
+  size_t root = base + offset;
+  int32_t vtable_reversed_offset = parse_i32(model, touched, root);
   if (vtable_reversed_offset >= 0) {
     log_inner("vtable reversed offset: 0x%X", vtable_reversed_offset);
   } else {
     log_inner("vtable reversed offset: -0x%X", -vtable_reversed_offset);
   }
-  size_t vtable = base - vtable_reversed_offset;
+  size_t vtable = root - vtable_reversed_offset;
 
   size_t guard_offset = parse_i16(model, touched, vtable);
   log_inner("guard offset: 0x%zX", guard_offset);
@@ -106,7 +109,7 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base,
     if (offset == 0) {
       values[i] = 0;
     } else {
-      values[i] = base + offset;
+      values[i] = root + offset;
     }
   }
 
@@ -123,11 +126,7 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
   log_inner("table vector len: 0x%zu", len);
 
   for (size_t i = 0; i < len; i++) {
-    size_t element_ref = vector + (i + 1) * 4;
-    size_t element_offset = parse_i32(model, touched, element_ref);
-    log_inner("table vector element_refs[%zu] offset: 0x%zX", i,
-              element_offset);
-    size_t element = element_ref + element_offset;
+    size_t element = vector + (i + 1) * 4;
     scan_tabel(model, touched, element, explainer);
   }
 }
@@ -206,6 +205,12 @@ void explain_general(const uint8_t model[], bool touched[],
       log_info("%s.%s: %lu", identifier, field.identifier, content);
       break;
     }
+    case BOOL: {
+      bool content = parse_bool(model, touched, values[value_index]);
+      log_info("%s.%s: %s", identifier, field.identifier,
+               content ? "true" : "false");
+      break;
+    }
     case ARRAYI32:
       log_info("%s.%s start", identifier, field.identifier);
       scan_array_i32(model, touched, values[value_index]);
@@ -214,6 +219,11 @@ void explain_general(const uint8_t model[], bool touched[],
     case ARRAYU8:
       log_info("%s.%s start", identifier, field.identifier);
       scan_array_u8(model, touched, values[value_index]);
+      log_info("%s.%s end", identifier, field.identifier);
+      break;
+    case TABLE:
+      log_info("%s.%s start", identifier, field.identifier);
+      scan_tabel(model, touched, values[value_index], field.explainer);
       log_info("%s.%s end", identifier, field.identifier);
       break;
     case TABLES:
@@ -343,7 +353,7 @@ void explain_subgraphs(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "0",
           .identifier = "tensors",
-          .explainer = explain_todo,
+          .explainer = explain_tensor,
       },
       {
           .type = ARRAYI32,
@@ -427,4 +437,79 @@ void explain_metadata(const uint8_t model[], bool touched[],
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
   explain_general(model, touched, values, value_count, "schema.metadata",
                   fields, field_count);
+}
+
+void explain_tensor(const uint8_t model[], bool touched[],
+                    const size_t values[], size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = ARRAYI32,
+          .fallback = "<empty>",
+          .identifier = "shape",
+          .explainer = explain_nop,
+      },
+      {
+          .type = I8,
+          .fallback = "0",
+          .identifier = "type",
+          .explainer = explain_nop,
+      },
+      {
+          .type = U32,
+          .fallback = "0",
+          .identifier = "buffer",
+          .explainer = explain_nop,
+      },
+      {
+          .type = STRING,
+          .fallback = "<null>",
+          .identifier = "name",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLE,
+          .fallback = "<null>",
+          .identifier = "quantization",
+          .explainer = explain_todo,
+      },
+      {
+          .type = BOOL,
+          .fallback = "false",
+          .identifier = "is_variable",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLE,
+          .fallback = "<null>",
+          .identifier = "sparsity",
+          .explainer = explain_todo,
+      },
+      {
+          .type = ARRAYI32,
+          .fallback = "<empty>",
+          .identifier = "shape_signature",
+          .explainer = explain_nop,
+      },
+      {
+          .type = BOOL,
+          .fallback = "false",
+          .identifier = "has_rank",
+          .explainer = explain_nop,
+      },
+      {
+          .type = TABLES,
+          .fallback = "<empty>",
+          .identifier = "variant_tensors",
+          .explainer = explain_todo,
+      },
+      {
+          .type = U32,
+          .fallback = "0",
+          .identifier = "external_buffer",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count,
+                  "schema.subgraphs.tensors", fields, field_count);
 }

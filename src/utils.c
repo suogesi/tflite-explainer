@@ -57,6 +57,11 @@ uint64_t parse_u64(const uint8_t model[], bool touched[], size_t offset) {
   return buffer;
 }
 
+bool parse_bool(const uint8_t model[], bool touched[], size_t offset) {
+  touched[offset] = true;
+  return model[offset] != 0;
+}
+
 char *parse_ascii_string(const uint8_t model[], bool touched[], size_t offset,
                          size_t len) {
   char *str = (char *)malloc(sizeof(char) * (len + 1));

@@ -9,8 +9,10 @@ size_t size_of(enum type type) {
   case I32:
   case U32:
   case U64:
+  case BOOL:
   case ARRAYI32:
   case ARRAYU8:
+  case TABLE:
   case TABLES:
   case STRING:
     return 1;
