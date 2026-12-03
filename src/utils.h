@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+int8_t parse_i8(const uint8_t model[], bool touched[], size_t offset);
 int16_t parse_i16(const uint8_t model[], bool touched[], size_t offset);
 int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset);
 uint32_t parse_u32(const uint8_t model[], bool touched[], size_t offset);

@@ -25,6 +25,8 @@ void explain_general(const uint8_t model[], bool touched[],
                      size_t field_count);
 void explain_schema(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
+void explain_operator_codes(const uint8_t model[], bool touched[],
+                            const size_t values[], size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -146,27 +148,42 @@ void explain_general(const uint8_t model[], bool touched[],
       continue;
     }
 
-    log_info("%s.%s start", identifier, field.identifier);
     switch (field.type) {
-    case U32:;
+    case I8: {
+      int8_t content = parse_i8(model, touched, values[value_index]);
+      log_info("%s.%s: %d", identifier, field.identifier, content);
+      break;
+    }
+    case I32: {
+      int32_t content = parse_i32(model, touched, values[value_index]);
+      log_info("%s.%s: %d", identifier, field.identifier, content);
+      break;
+    }
+    case U32: {
       uint32_t content = parse_u32(model, touched, values[value_index]);
       log_info("%s.%s: %u", identifier, field.identifier, content);
       break;
+    }
     case ARRAY:
+      log_info("%s.%s start", identifier, field.identifier);
       // TODO
       abort();
+      log_info("%s.%s end", identifier, field.identifier);
       break;
     case TABLES:
+      log_info("%s.%s start", identifier, field.identifier);
       scan_tabels(model, touched, values[value_index], field.explainer);
+      log_info("%s.%s end", identifier, field.identifier);
       break;
     case STRING:
+      log_info("%s.%s start", identifier, field.identifier);
       scan_string(model, touched, values[value_index]);
+      log_info("%s.%s end", identifier, field.identifier);
       break;
     default:
       fprintf(stderr, "switch for enum is not exausted!\n");
       abort();
     }
-    log_info("%s.%s end", identifier, field.identifier);
     value_index += size_of(field.type);
   }
 }
@@ -184,7 +201,7 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "operator_codes",
-          .explainer = explain_nop,
+          .explainer = explain_operator_codes,
       },
       {
           .type = TABLES,
@@ -238,4 +255,37 @@ void explain_schema(const uint8_t model[], bool touched[],
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
   explain_general(model, touched, values, value_count, "schema", fields,
                   field_count);
+}
+
+void explain_operator_codes(const uint8_t model[], bool touched[],
+                            const size_t values[], size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = I8,
+          .fallback = "0",
+          .identifier = "deprecated_builtin_code",
+          .explainer = explain_nop,
+      },
+      {
+          .type = STRING,
+          .fallback = "<null>",
+          .identifier = "custom_code",
+          .explainer = explain_nop,
+      },
+      {
+          .type = I32,
+          .fallback = "1",
+          .identifier = "version",
+          .explainer = explain_nop,
+      },
+      {
+          .type = I32,
+          .fallback = "0",
+          .identifier = "builtin_code",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count, "schema.operator_codes",
+                  fields, field_count);
 }
