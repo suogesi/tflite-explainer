@@ -19,6 +19,8 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
 void scan_string(const uint8_t model[], bool touched[], size_t base);
 void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
                  size_t value_count);
+void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
+                  size_t value_count);
 void explain_general(const uint8_t model[], bool touched[],
                      const size_t values[], size_t value_count,
                      const char *identifier, const struct field fields[],
@@ -135,6 +137,9 @@ void scan_string(const uint8_t model[], bool touched[], size_t base) {
 void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
                  size_t value_count) {}
 
+void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
+                  size_t value_count) {}
+
 void explain_general(const uint8_t model[], bool touched[],
                      const size_t values[], size_t value_count,
                      const char *identifier, const struct field fields[],
@@ -207,7 +212,7 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "subgraphs",
-          .explainer = explain_nop,
+          .explainer = explain_todo,
       },
       {
           .type = STRING,
@@ -219,7 +224,7 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "buffers",
-          .explainer = explain_nop,
+          .explainer = explain_todo,
       },
       {
           .type = ARRAY,
@@ -231,25 +236,25 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "metadata",
-          .explainer = explain_nop,
+          .explainer = explain_todo,
       },
       {
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "signature_defs",
-          .explainer = explain_nop,
+          .explainer = explain_todo,
       },
       {
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "external_buffer_groups",
-          .explainer = explain_nop,
+          .explainer = explain_todo,
       },
       {
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "external_buffers",
-          .explainer = explain_nop,
+          .explainer = explain_todo,
       },
   };
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
