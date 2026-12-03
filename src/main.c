@@ -15,8 +15,8 @@ typedef void (*explainer_t)(const uint8_t[], bool[], size_t[], size_t);
 void scan_root(const uint8_t model[], bool touched[]);
 void scan_tabel(const uint8_t model[], bool touched[], size_t offset,
                 explainer_t explainer);
-void explain_todo(const uint8_t model[], bool touched[], size_t values[],
-                  size_t value_count);
+void explain_nop(const uint8_t model[], bool touched[], size_t values[],
+                 size_t value_count);
 void explain_schema(const uint8_t model[], bool touched[], size_t values[],
                     size_t value_count);
 
@@ -124,8 +124,8 @@ void scan_string(const uint8_t model[], bool touched[], size_t base) {
   free(s);
 }
 
-void explain_todo(const uint8_t model[], bool touched[], size_t values[],
-                  size_t value_count) {}
+void explain_nop(const uint8_t model[], bool touched[], size_t values[],
+                 size_t value_count) {}
 
 void explain_schema(const uint8_t model[], bool touched[], size_t values[],
                     size_t value_count) {
@@ -192,7 +192,7 @@ void explain_schema(const uint8_t model[], bool touched[], size_t values[],
       // TODO
       break;
     case TABLES:
-      scan_tabels(model, touched, values[value_index], explain_todo);
+      scan_tabels(model, touched, values[value_index], explain_nop);
       break;
     case STRING:
       scan_string(model, touched, values[value_index]);
