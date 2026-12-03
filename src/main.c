@@ -14,6 +14,8 @@ typedef void (*explainer_t)(const uint8_t[], bool[], size_t[], size_t);
 void scan_root(const uint8_t model[], bool touched[]);
 void scan_tabel(const uint8_t model[], bool touched[], size_t offset,
                 explainer_t explainer);
+void explain_todo(const uint8_t model[], bool touched[], size_t values[],
+                  size_t value_count);
 void explain_schema(const uint8_t model[], bool touched[], size_t values[],
                     size_t value_count);
 
@@ -86,8 +88,33 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base,
   explainer(model, touched, values, value_count);
 }
 
+void scan_tabels(const uint8_t model[], bool touched[], size_t base,
+                 explainer_t explainer) {
+  size_t offset = parse_i32(model, touched, base);
+  log_inner("table vector offset: 0x%zX", offset);
+
+  size_t vector = base + offset;
+  size_t len = parse_i32(model, touched, vector);
+  log_inner("table vector len: 0x%zu", len);
+
+  for (size_t i = 0; i < len; i++) {
+    size_t element_ref = vector + (i + 1) * 4;
+    size_t element_offset = parse_i32(model, touched, element_ref);
+    log_inner("table vector element_refs[%zu] offset: 0x%zX", i,
+              element_offset);
+    size_t element = element_ref + element_offset;
+    scan_tabel(model, touched, element, explainer);
+  }
+}
+
+void explain_todo(const uint8_t model[], bool touched[], size_t values[],
+                  size_t value_count) {}
+
 void explain_schema(const uint8_t model[], bool touched[], size_t values[],
                     size_t value_count) {
   uint32_t version = values[0] == 0 ? 0 : parse_u32(model, touched, values[0]);
   log_info("version: %u", version);
+
+  assert((values[1] != 0) && "unexpected default value!");
+  scan_tabels(model, touched, values[1], explain_todo);
 }
