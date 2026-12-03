@@ -74,7 +74,12 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base,
     assert((offset < limit) && "offset in vtable should be less than limit!");
     log_inner("offsets[%zu]: 0x%zX", i, offset);
 
-    fields[i] = base + offset;
+    // offset 为 0 时，此项值缺省，此处应有 Option！
+    if (offset == 0) {
+      fields[i] = 0;
+    } else {
+      fields[i] = base + offset;
+    }
   }
 
   explainer(model, touched, fields, field_count);
@@ -82,5 +87,6 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base,
 
 void explain_schema(const uint8_t model[], bool touched[], size_t fields[],
                     size_t field_count) {
-  // uint32_t version =
+  uint32_t version = fields[0] == 0 ? 0 : parse_u32(model, touched, fields[0]);
+  log_info("version: %u", version);
 }
