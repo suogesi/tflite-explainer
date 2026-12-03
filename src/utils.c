@@ -1,0 +1,29 @@
+#include "utils.h"
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset) {
+  uint32_t buffer = 0;
+  buffer |= (uint32_t)model[offset];
+  buffer |= (uint32_t)model[offset + 1] << 8;
+  buffer |= (uint32_t)model[offset + 2] << 16;
+  buffer |= (uint32_t)model[offset + 3] << 24;
+
+  memset(touched + offset, true, 4);
+
+  return (int32_t)buffer;
+}
+
+char *parse_ascii_string(const uint8_t model[], bool touched[], size_t offset,
+                         size_t len) {
+  char *str = (char *)malloc(sizeof(char) * (len + 1));
+  memcpy(str, &model[offset], len);
+  str[len] = '\0';
+
+  memset(touched + offset, true, len);
+
+  return str;
+}

@@ -1,0 +1,12 @@
+#ifndef UTILS_H
+#define UTILS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset);
+char *parse_ascii_string(const uint8_t model[], bool touched[], size_t offset,
+                         size_t len);
+
+#endif /* UTILS_H */
