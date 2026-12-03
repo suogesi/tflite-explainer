@@ -5,6 +5,8 @@
 #include <stddef.h>
 
 enum type {
+  I8,
+  I32,
   U32,
   ARRAY,
   TABLES,
@@ -13,11 +15,11 @@ enum type {
 
 struct field {
   enum type type;
+  const char *fallback;
   const char *identifier;
   explainer_t explainer;
 };
 
-const char *default_of(enum type type);
 size_t size_of(enum type type);
 
 #endif /* FIELD_H */

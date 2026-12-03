@@ -141,8 +141,7 @@ void explain_general(const uint8_t model[], bool touched[],
   for (size_t i = 0; i < field_count; i++) {
     struct field field = fields[i];
     if (value_index >= value_count || values[value_index] == 0) {
-      log_info("%s.%s: %s", identifier, field.identifier,
-               default_of(field.type));
+      log_info("%s.%s: %s", identifier, field.identifier, field.fallback);
       value_index += size_of(field.type);
       continue;
     }
@@ -177,51 +176,61 @@ void explain_schema(const uint8_t model[], bool touched[],
   const struct field fields[] = {
       {
           .type = U32,
+          .fallback = "0",
           .identifier = "version",
           .explainer = explain_nop,
       },
       {
           .type = TABLES,
+          .fallback = "<empty>",
           .identifier = "operator_codes",
           .explainer = explain_nop,
       },
       {
           .type = TABLES,
+          .fallback = "<empty>",
           .identifier = "subgraphs",
           .explainer = explain_nop,
       },
       {
           .type = STRING,
+          .fallback = "<null>",
           .identifier = "description",
           .explainer = explain_nop,
       },
       {
           .type = TABLES,
+          .fallback = "<empty>",
           .identifier = "buffers",
           .explainer = explain_nop,
       },
       {
           .type = ARRAY,
+          .fallback = "<empty>",
           .identifier = "metadata_buffer",
           .explainer = explain_nop,
       },
       {
           .type = TABLES,
+          .fallback = "<empty>",
           .identifier = "metadata",
           .explainer = explain_nop,
       },
       {
           .type = TABLES,
+          .fallback = "<empty>",
           .identifier = "signature_defs",
           .explainer = explain_nop,
       },
       {
           .type = TABLES,
+          .fallback = "<empty>",
           .identifier = "external_buffer_groups",
           .explainer = explain_nop,
       },
       {
           .type = TABLES,
+          .fallback = "<empty>",
           .identifier = "external_buffers",
           .explainer = explain_nop,
       },
