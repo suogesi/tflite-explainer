@@ -293,19 +293,22 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "signature_defs",
-          .explainer = explain_todo,
+          .explainer =
+              explain_todo, // TODO: 这个解释器暂时不予实现，因为样例模型不包含
       },
       {
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "external_buffer_groups",
-          .explainer = explain_todo,
+          .explainer =
+              explain_todo, // TODO: 这个解释器暂时不予实现，因为样例模型不包含
       },
       {
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "external_buffers",
-          .explainer = explain_todo,
+          .explainer =
+              explain_todo, // TODO: 这个解释器暂时不予实现，因为样例模型不包含
       },
   };
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
