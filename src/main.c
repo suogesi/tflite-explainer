@@ -1,6 +1,7 @@
 #include "log.h"
 #include "model.h"
 #include "utils.h"
+#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -58,11 +59,14 @@ void scan_tabel(const uint8_t model[], bool touched[], size_t base) {
   size_t limit = parse_i16(model, touched, vtable + 2);
   log_inner("limit: 0x%zX", limit);
 
+  assert((guard_offset % 2 == 0) && "guard_offset should be an even!");
   size_t offset_count = (guard_offset - 4) / 2;
   size_t offsets[offset_count];
   for (size_t i = 0; i < offset_count; i++) {
     size_t cur = vtable + 4 + i * 2;
     offsets[i] = parse_i16(model, touched, cur);
+    assert((offsets[i] < limit) &&
+           "offset in vtable should be less than limit!");
     log_inner("offsets[%zu]: 0x%zX", i, offsets[i]);
   }
 }
