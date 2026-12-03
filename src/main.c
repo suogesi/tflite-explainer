@@ -155,6 +155,7 @@ void explain_general(const uint8_t model[], bool touched[],
       break;
     case ARRAY:
       // TODO
+      abort();
       break;
     case TABLES:
       scan_tabels(model, touched, values[value_index], field.explainer);
