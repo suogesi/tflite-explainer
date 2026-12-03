@@ -52,7 +52,9 @@ void scan_root(const uint8_t model[], bool touched[]) {
   log_info("identifier: %s", identifier);
   free(identifier);
 
+  log_info("schema start");
   scan_tabel(model, touched, root, explain_schema);
+  log_info("schema end");
 }
 
 void scan_tabel(const uint8_t model[], bool touched[], size_t base,
@@ -116,5 +118,7 @@ void explain_schema(const uint8_t model[], bool touched[], size_t values[],
   log_info("version: %u", version);
 
   assert((values[1] != 0) && "unexpected default value!");
+  log_info("schema.operator_codes start");
   scan_tabels(model, touched, values[1], explain_todo);
+  log_info("schema.operator_codes end");
 }
