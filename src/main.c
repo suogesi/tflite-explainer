@@ -1,3 +1,4 @@
+#include "field.h"
 #include "log.h"
 #include "model.h"
 #include "utils.h"
@@ -113,34 +114,14 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
   }
 }
 
-void try_explain_string(const uint8_t model[], bool touched[], size_t values[],
-                        size_t value_count, size_t index,
-                        const char *identifier) {
-  if (index >= value_count || values[index] == 0) {
-    log_info("%s: <null>", identifier);
-  } else {
-    log_info("%s start", identifier);
-    size_t offset = parse_i32(model, touched, values[index]);
-    log_inner("string offset: 0x%zX", offset);
-    size_t string = values[index] + offset;
-    size_t len = parse_i32(model, touched, string);
-    char *s = parse_ascii_string(model, touched, string + 4, len);
-    log_info("%s: %s", identifier, s);
-    free(s);
-    log_info("%s end", identifier);
-  }
-}
-
-void try_explain_tables(const uint8_t model[], bool touched[], size_t values[],
-                        size_t value_count, size_t index,
-                        const char *identifier, explainer_t explainer) {
-  if (index >= value_count || values[index] == 0) {
-    log_info("%s: <empty>", identifier);
-  } else {
-    log_info("%s start", identifier);
-    scan_tabels(model, touched, values[index], explainer);
-    log_info("%s end", identifier);
-  }
+void scan_string(const uint8_t model[], bool touched[], size_t base) {
+  size_t offset = parse_i32(model, touched, base);
+  log_inner("string offset: 0x%zX", offset);
+  size_t string = base + offset;
+  size_t len = parse_i32(model, touched, string);
+  char *s = parse_ascii_string(model, touched, string + 4, len);
+  log_info("string content: %s", s);
+  free(s);
 }
 
 void explain_todo(const uint8_t model[], bool touched[], size_t values[],
@@ -148,32 +129,79 @@ void explain_todo(const uint8_t model[], bool touched[], size_t values[],
 
 void explain_schema(const uint8_t model[], bool touched[], size_t values[],
                     size_t value_count) {
-  uint32_t version = values[0] == 0 ? 0 : parse_u32(model, touched, values[0]);
-  log_info("schema.version: %u", version);
+  const struct field fields[] = {
+      {
+          .type = U32,
+          .identifier = "version",
+      },
+      {
+          .type = TABLES,
+          .identifier = "operator_codes",
+      },
+      {
+          .type = TABLES,
+          .identifier = "subgraphs",
+      },
+      {
+          .type = STRING,
+          .identifier = "description",
+      },
+      {
+          .type = TABLES,
+          .identifier = "buffers",
+      },
+      {
+          .type = ARRAY,
+          .identifier = "metadata_buffer",
+      },
+      {
+          .type = TABLES,
+          .identifier = "metadata",
+      },
+      {
+          .type = TABLES,
+          .identifier = "signature_defs",
+      },
+      {
+          .type = TABLES,
+          .identifier = "external_buffer_groups",
+      },
+      {
+          .type = TABLES,
+          .identifier = "external_buffers",
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
 
-  try_explain_tables(model, touched, values, value_count, 1,
-                     "schema.operator_codes", explain_todo);
+  size_t value_index = 0;
+  for (size_t i = 0; i < field_count; i++) {
+    struct field field = fields[i];
+    if (value_index >= value_count || values[value_index] == 0) {
+      log_info("schema.%s: %s", field.identifier, default_of(field.type));
+      value_index += size_of(field.type);
+      continue;
+    }
 
-  try_explain_tables(model, touched, values, value_count, 2, "schema.subgraphs",
-                     explain_todo);
-
-  try_explain_string(model, touched, values, value_count, 3,
-                     "schema.description");
-
-  try_explain_tables(model, touched, values, value_count, 4, "schema.buffers",
-                     explain_todo);
-
-  // TODO: 5 metadata_buffer
-
-  try_explain_tables(model, touched, values, value_count, 6, "schema.metadata",
-                     explain_todo);
-
-  try_explain_tables(model, touched, values, value_count, 7,
-                     "schema.signature_defs", explain_todo);
-
-  try_explain_tables(model, touched, values, value_count, 8,
-                     "schema.external_buffer_groups", explain_todo);
-
-  try_explain_tables(model, touched, values, value_count, 9,
-                     "schema.external_buffers", explain_todo);
+    log_info("schema.%s start", field.identifier);
+    switch (field.type) {
+    case U32:;
+      uint32_t content = parse_u32(model, touched, values[value_index]);
+      log_info("schema.%s: %u", field.identifier, content);
+      break;
+    case ARRAY:
+      // TODO
+      break;
+    case TABLES:
+      scan_tabels(model, touched, values[value_index], explain_todo);
+      break;
+    case STRING:
+      scan_string(model, touched, values[value_index]);
+      break;
+    default:
+      fprintf(stderr, "switch for enum is not exausted!\n");
+      abort();
+    }
+    log_info("schema.%s end", field.identifier);
+    value_index += size_of(field.type);
+  }
 }
