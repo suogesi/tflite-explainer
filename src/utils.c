@@ -16,6 +16,10 @@ int16_t parse_i16(const uint8_t model[], bool touched[], size_t offset) {
 }
 
 int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset) {
+  return (int32_t)parse_u32(model, touched, offset);
+}
+
+uint32_t parse_u32(const uint8_t model[], bool touched[], size_t offset) {
   uint32_t buffer = 0;
   buffer |= (uint32_t)model[offset];
   buffer |= (uint32_t)model[offset + 1] << 8;
@@ -24,7 +28,7 @@ int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset) {
 
   memset(touched + offset, true, 4);
 
-  return (int32_t)buffer;
+  return buffer;
 }
 
 char *parse_ascii_string(const uint8_t model[], bool touched[], size_t offset,
