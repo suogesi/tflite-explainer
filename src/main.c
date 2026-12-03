@@ -109,6 +109,24 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
   }
 }
 
+void try_explain_string(const uint8_t model[], bool touched[], size_t values[],
+                        size_t value_count, size_t index,
+                        const char *identifier) {
+  if (index >= value_count || values[index] == 0) {
+    log_info("%s: <null>", identifier);
+  } else {
+    log_info("%s start", identifier);
+    size_t offset = parse_i32(model, touched, values[index]);
+    log_inner("string offset: 0x%zX", offset);
+    size_t string = values[index] + offset;
+    size_t len = parse_i32(model, touched, string);
+    char *s = parse_ascii_string(model, touched, string + 4, len);
+    log_info("%s: %s", identifier, s);
+    free(s);
+    log_info("%s end", identifier);
+  }
+}
+
 void try_explain_tables(const uint8_t model[], bool touched[], size_t values[],
                         size_t value_count, size_t index,
                         const char *identifier, explainer_t explainer) {
@@ -127,7 +145,7 @@ void explain_todo(const uint8_t model[], bool touched[], size_t values[],
 void explain_schema(const uint8_t model[], bool touched[], size_t values[],
                     size_t value_count) {
   uint32_t version = values[0] == 0 ? 0 : parse_u32(model, touched, values[0]);
-  log_info("version: %u", version);
+  log_info("schema.version: %u", version);
 
   try_explain_tables(model, touched, values, value_count, 1,
                      "schema.operator_codes", explain_todo);
@@ -135,7 +153,8 @@ void explain_schema(const uint8_t model[], bool touched[], size_t values[],
   try_explain_tables(model, touched, values, value_count, 2, "schema.subgraphs",
                      explain_todo);
 
-  // TODO: 3 description
+  try_explain_string(model, touched, values, value_count, 3,
+                     "schema.description");
 
   try_explain_tables(model, touched, values, value_count, 4, "schema.buffers",
                      explain_todo);
