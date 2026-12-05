@@ -431,5 +431,5 @@ void explain_operator(const uint8_t model[], bool touched[],
   };
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
   explain_general(model, touched, values, value_count,
-                  "schema.subgraphs.tensors", fields, field_count);
+                  "schema.subgraphs.operators", fields, field_count);
 }
