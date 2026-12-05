@@ -77,10 +77,10 @@ void scan_array_i32(const uint8_t model[], bool touched[], size_t base) {
 }
 
 void scan_array_u8(const uint8_t model[], bool touched[], size_t base) {
-  size_t offset = parse_u8(model, touched, base);
+  size_t offset = parse_i32(model, touched, base);
   log_inner("array offset: 0x%zX", offset);
   size_t array = base + offset;
-  size_t len = parse_u8(model, touched, array);
+  size_t len = parse_i32(model, touched, array);
   log_inner("array len: %zu", len);
   for (size_t i = 0; i < len; i++) {
     size_t member = array + 4 + i * 1;
@@ -89,10 +89,10 @@ void scan_array_u8(const uint8_t model[], bool touched[], size_t base) {
 }
 
 void scan_bools(const uint8_t model[], bool touched[], size_t base) {
-  size_t offset = parse_u8(model, touched, base);
+  size_t offset = parse_i32(model, touched, base);
   log_inner("bools offset: 0x%zX", offset);
   size_t bools = base + offset;
-  size_t len = parse_u8(model, touched, bools);
+  size_t len = parse_i32(model, touched, bools);
   log_inner("bools len: %zu", len);
   for (size_t i = 0; i < len; i++) {
     size_t member = bools + 4 + i * 1;
