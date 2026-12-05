@@ -75,9 +75,7 @@ void explain_general(const uint8_t model[], bool touched[],
       log_info("%s.%s end", identifier, field.identifier);
       break;
     case TABLE:
-      log_info("%s.%s start", identifier, field.identifier);
       scan_tabel(model, touched, values[value_index], field.explainer);
-      log_info("%s.%s end", identifier, field.identifier);
       break;
     case TABLES:
       log_info("%s.%s start", identifier, field.identifier);

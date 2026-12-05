@@ -60,6 +60,7 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
 
   for (size_t i = 0; i < len; i++) {
     size_t element = vector + (i + 1) * 4;
+    log_info("[%zu]:", i);
     scan_tabel(model, touched, element, explainer);
   }
 }
