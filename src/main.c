@@ -2,6 +2,7 @@
 #include "field.h"
 #include "log.h"
 #include "model.h"
+#include "scanner.h"
 #include "utils.h"
 #include <assert.h>
 #include <stdbool.h>
@@ -11,14 +12,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-void scan_root(const uint8_t model[], bool touched[]);
-void scan_tabel(const uint8_t model[], bool touched[], size_t offset,
-                explainer_t explainer);
-void scan_tabels(const uint8_t model[], bool touched[], size_t base,
-                 explainer_t explainer);
-void scan_array_i32(const uint8_t model[], bool touched[], size_t base);
-void scan_array_u8(const uint8_t model[], bool touched[], size_t base);
-void scan_string(const uint8_t model[], bool touched[], size_t base);
 void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
                  size_t value_count);
 void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
@@ -77,96 +70,6 @@ void scan_root(const uint8_t model[], bool touched[]) {
   log_info("schema end");
 }
 
-void scan_tabel(const uint8_t model[], bool touched[], size_t base,
-                explainer_t explainer) {
-  size_t offset = parse_i32(model, touched, base);
-  log_inner("table offset: 0x%zX", offset);
-
-  size_t root = base + offset;
-  int32_t vtable_reversed_offset = parse_i32(model, touched, root);
-  if (vtable_reversed_offset >= 0) {
-    log_inner("vtable reversed offset: 0x%X", vtable_reversed_offset);
-  } else {
-    log_inner("vtable reversed offset: -0x%X", -vtable_reversed_offset);
-  }
-  size_t vtable = root - vtable_reversed_offset;
-
-  size_t guard_offset = parse_i16(model, touched, vtable);
-  log_inner("guard offset: 0x%zX", guard_offset);
-
-  size_t limit = parse_i16(model, touched, vtable + 2);
-  log_inner("limit: 0x%zX", limit);
-
-  // 记住我们有 union 类型，此时两个连续的 offset 会被用于表示一个值
-  assert((guard_offset % 2 == 0) && "guard_offset should be an even!");
-  size_t value_count = (guard_offset - 4) / 2;
-  size_t values[value_count];
-  for (size_t i = 0; i < value_count; i++) {
-    size_t cur = vtable + 4 + i * 2;
-    size_t offset = parse_i16(model, touched, cur);
-    assert((offset < limit) && "offset in vtable should be less than limit!");
-    log_inner("offsets[%zu]: 0x%zX", i, offset);
-
-    // offset 为 0 时，此项值缺省，此处应有 Option！
-    if (offset == 0) {
-      values[i] = 0;
-    } else {
-      values[i] = root + offset;
-    }
-  }
-
-  explainer(model, touched, values, value_count);
-}
-
-void scan_tabels(const uint8_t model[], bool touched[], size_t base,
-                 explainer_t explainer) {
-  size_t offset = parse_i32(model, touched, base);
-  log_inner("table vector offset: 0x%zX", offset);
-
-  size_t vector = base + offset;
-  size_t len = parse_i32(model, touched, vector);
-  log_inner("table vector len: 0x%zu", len);
-
-  for (size_t i = 0; i < len; i++) {
-    size_t element = vector + (i + 1) * 4;
-    scan_tabel(model, touched, element, explainer);
-  }
-}
-
-void scan_array_i32(const uint8_t model[], bool touched[], size_t base) {
-  size_t offset = parse_i32(model, touched, base);
-  log_inner("array offset: 0x%zX", offset);
-  size_t array = base + offset;
-  size_t len = parse_i32(model, touched, array);
-  log_inner("array len: %zu", len);
-  for (size_t i = 0; i < len; i++) {
-    size_t member = array + 4 + i * 4;
-    log_info("array[%zu]: %d", i, parse_i32(model, touched, member));
-  }
-}
-
-void scan_array_u8(const uint8_t model[], bool touched[], size_t base) {
-  size_t offset = parse_u8(model, touched, base);
-  log_inner("array offset: 0x%zX", offset);
-  size_t array = base + offset;
-  size_t len = parse_u8(model, touched, array);
-  log_inner("array len: %zu", len);
-  for (size_t i = 0; i < len; i++) {
-    size_t member = array + 4 + i * 1;
-    log_info("array[%zu]: %d", i, parse_u8(model, touched, member));
-  }
-}
-
-void scan_string(const uint8_t model[], bool touched[], size_t base) {
-  size_t offset = parse_i32(model, touched, base);
-  log_inner("string offset: 0x%zX", offset);
-  size_t string = base + offset;
-  size_t len = parse_i32(model, touched, string);
-  char *s = parse_ascii_string(model, touched, string + 4, len);
-  log_info("string content: %s", s);
-  free(s);
-}
-
 void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
                  size_t value_count) {
   fprintf(stderr, "a type with no need to explain shouldn't call explainer!");
@@ -175,92 +78,6 @@ void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
 
 void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
                   size_t value_count) {}
-
-void explain_general(const uint8_t model[], bool touched[],
-                     const size_t values[], size_t value_count,
-                     const char *identifier, const struct field fields[],
-                     size_t field_count) {
-  size_t value_index = 0;
-  for (size_t i = 0; i < field_count; i++) {
-    struct field field = fields[i];
-    if (value_index >= value_count || values[value_index] == 0) {
-      log_info("%s.%s: %s", identifier, field.identifier, field.fallback);
-      value_index += size_of(field.type);
-      continue;
-    }
-
-    switch (field.type) {
-    case I8: {
-      int8_t content = parse_i8(model, touched, values[value_index]);
-      log_info("%s.%s: %d", identifier, field.identifier, content);
-      break;
-    }
-    case I32: {
-      int32_t content = parse_i32(model, touched, values[value_index]);
-      log_info("%s.%s: %d", identifier, field.identifier, content);
-      break;
-    }
-    case U32: {
-      uint32_t content = parse_u32(model, touched, values[value_index]);
-      log_info("%s.%s: %u", identifier, field.identifier, content);
-      break;
-    }
-    case U64: {
-      uint64_t content = parse_u64(model, touched, values[value_index]);
-      log_info("%s.%s: %lu", identifier, field.identifier, content);
-      break;
-    }
-    case BOOL: {
-      bool content = parse_bool(model, touched, values[value_index]);
-      log_info("%s.%s: %s", identifier, field.identifier,
-               content ? "true" : "false");
-      break;
-    }
-    case BOOLS: {
-      // TODO
-    }
-    case ARRAY_I32:
-      log_info("%s.%s start", identifier, field.identifier);
-      scan_array_i32(model, touched, values[value_index]);
-      log_info("%s.%s end", identifier, field.identifier);
-      break;
-    case ARRAY_U8:
-      log_info("%s.%s start", identifier, field.identifier);
-      scan_array_u8(model, touched, values[value_index]);
-      log_info("%s.%s end", identifier, field.identifier);
-      break;
-    case TABLE:
-      log_info("%s.%s start", identifier, field.identifier);
-      scan_tabel(model, touched, values[value_index], field.explainer);
-      log_info("%s.%s end", identifier, field.identifier);
-      break;
-    case TABLES:
-      log_info("%s.%s start", identifier, field.identifier);
-      scan_tabels(model, touched, values[value_index], field.explainer);
-      log_info("%s.%s end", identifier, field.identifier);
-      break;
-    case STRING:
-      log_info("%s.%s start", identifier, field.identifier);
-      scan_string(model, touched, values[value_index]);
-      log_info("%s.%s end", identifier, field.identifier);
-      break;
-    case UNION_BUILTIN_OPTION:
-      log_info("%s.%s start", identifier, field.identifier);
-      // TODO
-      log_info("%s.%s end", identifier, field.identifier);
-      break;
-    case UNION_BUILTIN_OPTION2:
-      log_info("%s.%s start", identifier, field.identifier);
-      // TODO
-      log_info("%s.%s end", identifier, field.identifier);
-      break;
-    default:
-      fprintf(stderr, "switch for enum is not exausted!\n");
-      abort();
-    }
-    value_index += size_of(field.type);
-  }
-}
 
 void explain_schema(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count) {
@@ -566,7 +383,7 @@ void explain_operator(const uint8_t model[], bool touched[],
           .type = ARRAY_U8,
           .fallback = "<empty>",
           .identifier = "custom_options",
-          .explainer = explain_todo,
+          .explainer = explain_nop,
       },
       {
           .type = I8,
@@ -578,7 +395,7 @@ void explain_operator(const uint8_t model[], bool touched[],
           .type = BOOLS,
           .fallback = "<empty>",
           .identifier = "mutating_variable_inputs",
-          .explainer = explain_todo,
+          .explainer = explain_nop,
       },
       {
           .type = ARRAY_I32,
@@ -596,13 +413,14 @@ void explain_operator(const uint8_t model[], bool touched[],
           .type = U64,
           .fallback = "0",
           .identifier = "large_custom_options_size",
-          .explainer = explain_todo,
+          .explainer = explain_nop,
       },
       {
           .type = UNION_BUILTIN_OPTION2,
           .fallback = "<null>",
           .identifier = "builtin_options_2",
-          .explainer = explain_todo,
+          .explainer =
+              explain_todo, // TODO: 这个解释器暂时不予实现，因为样例模型不包含
       },
       {
           .type = I32,

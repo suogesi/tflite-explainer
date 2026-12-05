@@ -1,10 +1,14 @@
 #ifndef EXPLAINER_H
 #define EXPLAINER_H
 
+#include "field.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-typedef void (*explainer_t)(const uint8_t[], bool[], const size_t[], size_t);
+void explain_general(const uint8_t model[], bool touched[],
+                     const size_t values[], size_t value_count,
+                     const char *identifier, const struct field fields[],
+                     size_t field_count);
 
 #endif /* EXPLAINER_H */
