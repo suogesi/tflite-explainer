@@ -49,6 +49,11 @@ void explain_general(const uint8_t model[], bool touched[],
                content ? "true" : "false");
       break;
     }
+    case I64S:
+      log_info("%s.%s start", identifier, field.identifier);
+      scan_i64s(model, touched, values[value_index]);
+      log_info("%s.%s end", identifier, field.identifier);
+      break;
     case BOOLS:
       log_info("%s.%s start", identifier, field.identifier);
       scan_bools(model, touched, values[value_index]);
@@ -62,6 +67,11 @@ void explain_general(const uint8_t model[], bool touched[],
     case ARRAY_U8:
       log_info("%s.%s start", identifier, field.identifier);
       scan_array_u8(model, touched, values[value_index]);
+      log_info("%s.%s end", identifier, field.identifier);
+      break;
+    case ARRAY_F32:
+      log_info("%s.%s start", identifier, field.identifier);
+      scan_array_f32(model, touched, values[value_index]);
       log_info("%s.%s end", identifier, field.identifier);
       break;
     case TABLE:
@@ -79,7 +89,7 @@ void explain_general(const uint8_t model[], bool touched[],
       scan_string(model, touched, values[value_index]);
       log_info("%s.%s end", identifier, field.identifier);
       break;
-    case UNION_BUILTIN_OPTION: {
+    case UNION_BUILTIN_OPTIONS: {
       log_info("%s.%s start", identifier, field.identifier);
       uint8_t type = parse_u8(model, touched, values[value_index]);
       log_inner("union type: %u", type);
@@ -87,7 +97,16 @@ void explain_general(const uint8_t model[], bool touched[],
       log_info("%s.%s end", identifier, field.identifier);
       break;
     }
-    case UNION_BUILTIN_OPTION2: {
+    case UNION_BUILTIN_OPTIONS2: {
+      log_info("%s.%s start", identifier, field.identifier);
+      uint8_t type = parse_u8(model, touched, values[value_index]);
+      log_info("union type: %u", type);
+      fprintf(stderr, "not implmented yet!\n");
+      abort();
+      log_info("%s.%s end", identifier, field.identifier);
+      break;
+    }
+    case UNION_QUANTIZATION_DETAILS: {
       log_info("%s.%s start", identifier, field.identifier);
       uint8_t type = parse_u8(model, touched, values[value_index]);
       log_info("union type: %u", type);
@@ -111,4 +130,7 @@ void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
 }
 
 void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
-                  size_t value_count) {}
+                  size_t value_count) {
+  fprintf(stderr, "this explainer should be done now!\n");
+  abort();
+}

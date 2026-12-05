@@ -12,6 +12,8 @@ void scan_tabels(const uint8_t model[], bool touched[], size_t base,
                  explainer_t explainer);
 void scan_array_i32(const uint8_t model[], bool touched[], size_t base);
 void scan_array_u8(const uint8_t model[], bool touched[], size_t base);
+void scan_array_f32(const uint8_t model[], bool touched[], size_t base);
+void scan_i64s(const uint8_t model[], bool touched[], size_t base);
 void scan_bools(const uint8_t model[], bool touched[], size_t base);
 void scan_string(const uint8_t model[], bool touched[], size_t base);
 

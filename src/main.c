@@ -26,6 +26,8 @@ void explain_tensor(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
 void explain_operator(const uint8_t model[], bool touched[],
                       const size_t values[], size_t value_count);
+void explain_quantization(const uint8_t model[], bool touched[],
+                          const size_t values[], size_t value_count);
 
 int main(void) {
   bool touched[model_tflite_len] = {0};
@@ -111,22 +113,19 @@ void explain_schema(const uint8_t model[], bool touched[],
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "signature_defs",
-          .explainer =
-              explain_todo, // TODO: 这个解释器暂时不予实现，因为样例模型不包含
+          .explainer = explain_todo,
       },
       {
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "external_buffer_groups",
-          .explainer =
-              explain_todo, // TODO: 这个解释器暂时不予实现，因为样例模型不包含
+          .explainer = explain_todo,
       },
       {
           .type = TABLES,
           .fallback = "<empty>",
           .identifier = "external_buffers",
-          .explainer =
-              explain_todo, // TODO: 这个解释器暂时不予实现，因为样例模型不包含
+          .explainer = explain_todo,
       },
   };
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
@@ -291,7 +290,7 @@ void explain_tensor(const uint8_t model[], bool touched[],
           .type = TABLE,
           .fallback = "<null>",
           .identifier = "quantization",
-          .explainer = explain_todo,
+          .explainer = explain_quantization,
       },
       {
           .type = BOOL,
@@ -357,7 +356,7 @@ void explain_operator(const uint8_t model[], bool touched[],
           .explainer = explain_nop,
       },
       {
-          .type = UNION_BUILTIN_OPTION,
+          .type = UNION_BUILTIN_OPTIONS,
           .fallback = "<null>",
           .identifier = "builtin_options",
           .explainer = explain_nop,
@@ -399,7 +398,7 @@ void explain_operator(const uint8_t model[], bool touched[],
           .explainer = explain_nop,
       },
       {
-          .type = UNION_BUILTIN_OPTION2,
+          .type = UNION_BUILTIN_OPTIONS2,
           .fallback = "<null>",
           .identifier = "builtin_options_2",
           .explainer = explain_nop,
@@ -414,4 +413,49 @@ void explain_operator(const uint8_t model[], bool touched[],
   const size_t field_count = sizeof(fields) / sizeof(fields[0]);
   explain_general(model, touched, values, value_count,
                   "schema.subgraphs.operators", fields, field_count);
+}
+
+void explain_quantization(const uint8_t model[], bool touched[],
+                          const size_t values[], size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = ARRAY_F32,
+          .fallback = "<empty>",
+          .identifier = "min",
+          .explainer = explain_nop,
+      },
+      {
+          .type = ARRAY_F32,
+          .fallback = "<empty>",
+          .identifier = "max",
+          .explainer = explain_nop,
+      },
+      {
+          .type = ARRAY_F32,
+          .fallback = "<empty>",
+          .identifier = "scale",
+          .explainer = explain_nop,
+      },
+      {
+          .type = I64S,
+          .fallback = "<empty>",
+          .identifier = "zero_point",
+          .explainer = explain_nop,
+      },
+      {
+          .type = UNION_QUANTIZATION_DETAILS,
+          .fallback = "<null>",
+          .identifier = "details",
+          .explainer = explain_nop,
+      },
+      {
+          .type = I32,
+          .fallback = "0",
+          .identifier = "quantized_dimension",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count,
+                  "schema.subgraphs.tensors.quantization", fields, field_count);
 }

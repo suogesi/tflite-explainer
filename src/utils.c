@@ -24,6 +24,10 @@ int32_t parse_i32(const uint8_t model[], bool touched[], size_t offset) {
   return (int32_t)parse_u32(model, touched, offset);
 }
 
+int64_t parse_i64(const uint8_t model[], bool touched[], size_t offset) {
+  return (int64_t)parse_u64(model, touched, offset);
+}
+
 uint8_t parse_u8(const uint8_t model[], bool touched[], size_t offset) {
   touched[offset] = true;
   return model[offset];
@@ -55,6 +59,10 @@ uint64_t parse_u64(const uint8_t model[], bool touched[], size_t offset) {
   memset(touched + offset, true, 8);
 
   return buffer;
+}
+
+float parse_f32(const uint8_t model[], bool touched[], size_t offset) {
+  return (float)parse_u32(model, touched, offset);
 }
 
 bool parse_bool(const uint8_t model[], bool touched[], size_t offset) {
