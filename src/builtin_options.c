@@ -1,4 +1,8 @@
 #include "builtin_options.h"
+#include "explainer.h"
+#include "field.h"
+#include "scanner.h"
+#include "types.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -6,10 +10,13 @@
 #include <stdlib.h>
 
 static void explain_fully_connected_options(const uint8_t model[],
-                                            bool touched[], size_t base);
+                                            bool touched[],
+                                            const size_t values[],
+                                            size_t value_count);
 
 void scan_builtin_options(const uint8_t model[], bool touched[], size_t base,
                           uint8_t type) {
+  explainer_t explainer = NULL;
   switch (type) {
   case 1:
     fprintf(stderr, "Conv2DOptions not implmented yet!\n");
@@ -32,8 +39,8 @@ void scan_builtin_options(const uint8_t model[], bool touched[], size_t base,
   case 7:
     fprintf(stderr, "RNNOptions not implmented yet!\n");
     abort();
-  case 8: // FullyConnectedOptions
-    explain_fully_connected_options(model, touched, base);
+  case 8:
+    explainer = explain_fully_connected_options;
     break;
   case 9:
     fprintf(stderr, "SoftmaxOptions not implmented yet!\n");
@@ -393,10 +400,53 @@ void scan_builtin_options(const uint8_t model[], bool touched[], size_t base,
     fprintf(stderr, "unknown builtin option type!\n");
     abort();
   }
+  scan_tabel(model, touched, base, explainer);
 }
 
 static void explain_fully_connected_options(const uint8_t model[],
-                                            bool touched[], size_t base) {
-  fprintf(stderr, "not implmented yet!\n");
-  abort();
+                                            bool touched[],
+                                            const size_t values[],
+                                            size_t value_count) {
+  const struct field fields[] = {
+      {
+          .type = I8,
+          .fallback = "0",
+          .identifier = "fused_activation_function",
+          .explainer = explain_nop,
+      },
+      {
+          .type = I8,
+          .fallback = "0",
+          .identifier = "weights_format",
+          .explainer = explain_nop,
+      },
+      {
+          .type = BOOL,
+          .fallback = "false",
+          .identifier = "keep_num_dims",
+          .explainer = explain_nop,
+      },
+      {
+          .type = BOOL,
+          .fallback = "false",
+          .identifier = "asymmetric_quantize_inputs",
+          .explainer = explain_nop,
+      },
+      {
+          .type = I8,
+          .fallback = "0",
+          .identifier = "quantized_bias_type",
+          .explainer = explain_nop,
+      },
+      {
+          .type = ARRAY_U8,
+          .fallback = "<empty>",
+          .identifier = "quant_spec",
+          .explainer = explain_nop,
+      },
+  };
+  const size_t field_count = sizeof(fields) / sizeof(fields[0]);
+  explain_general(model, touched, values, value_count,
+                  "schema.subgraphs.operators.builtin_options", fields,
+                  field_count);
 }

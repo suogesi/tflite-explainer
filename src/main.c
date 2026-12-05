@@ -12,14 +12,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
-                 size_t value_count);
-void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
-                  size_t value_count);
-void explain_general(const uint8_t model[], bool touched[],
-                     const size_t values[], size_t value_count,
-                     const char *identifier, const struct field fields[],
-                     size_t field_count);
 void explain_schema(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count);
 void explain_operator_code(const uint8_t model[], bool touched[],
@@ -69,15 +61,6 @@ void scan_root(const uint8_t model[], bool touched[]) {
   scan_tabel(model, touched, 0, explain_schema);
   log_info("schema end");
 }
-
-void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
-                 size_t value_count) {
-  fprintf(stderr, "a type with no need to explain shouldn't call explainer!");
-  abort();
-}
-
-void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
-                  size_t value_count) {}
 
 void explain_schema(const uint8_t model[], bool touched[],
                     const size_t values[], size_t value_count) {
@@ -377,7 +360,7 @@ void explain_operator(const uint8_t model[], bool touched[],
           .type = UNION_BUILTIN_OPTION,
           .fallback = "<null>",
           .identifier = "builtin_options",
-          .explainer = explain_todo,
+          .explainer = explain_nop,
       },
       {
           .type = ARRAY_U8,
@@ -419,8 +402,7 @@ void explain_operator(const uint8_t model[], bool touched[],
           .type = UNION_BUILTIN_OPTION2,
           .fallback = "<null>",
           .identifier = "builtin_options_2",
-          .explainer =
-              explain_todo, // TODO: 这个解释器暂时不予实现，因为样例模型不包含
+          .explainer = explain_nop,
       },
       {
           .type = I32,

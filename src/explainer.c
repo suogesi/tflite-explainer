@@ -103,3 +103,12 @@ void explain_general(const uint8_t model[], bool touched[],
     value_index += size_of(field.type);
   }
 }
+
+void explain_nop(const uint8_t model[], bool touched[], const size_t values[],
+                 size_t value_count) {
+  fprintf(stderr, "a type with no need to explain shouldn't call explainer!");
+  abort();
+}
+
+void explain_todo(const uint8_t model[], bool touched[], const size_t values[],
+                  size_t value_count) {}
