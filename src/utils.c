@@ -51,10 +51,10 @@ uint64_t parse_u64(const uint8_t model[], bool touched[], size_t offset) {
   buffer |= (uint64_t)model[offset + 1] << 8;
   buffer |= (uint64_t)model[offset + 2] << 16;
   buffer |= (uint64_t)model[offset + 3] << 24;
-  buffer |= (uint64_t)model[offset + 1] << 32;
-  buffer |= (uint64_t)model[offset + 2] << 40;
-  buffer |= (uint64_t)model[offset + 3] << 48;
-  buffer |= (uint64_t)model[offset + 3] << 56;
+  buffer |= (uint64_t)model[offset + 4] << 32;
+  buffer |= (uint64_t)model[offset + 5] << 40;
+  buffer |= (uint64_t)model[offset + 6] << 48;
+  buffer |= (uint64_t)model[offset + 7] << 56;
 
   memset(touched + offset, true, 8);
 
