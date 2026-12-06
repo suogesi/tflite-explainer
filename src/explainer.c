@@ -16,8 +16,15 @@ void explain_general(const uint8_t model[], bool touched[],
   size_t value_index = 0;
   for (size_t i = 0; i < field_count; i++) {
     struct field field = fields[i];
-    if (value_index >= value_count || values[value_index] == 0) {
-      log_info("%s.%s: %s", identifier, field.identifier, field.fallback);
+    if (value_index >= value_count) {
+      log_info("%s.%s: %s (fallback for out of bound)", identifier,
+               field.identifier, field.fallback);
+      value_index += size_of(field.type);
+      continue;
+    }
+    if (values[value_index] == 0) {
+      log_info("%s.%s: %s (fallback for null offset)", identifier,
+               field.identifier, field.fallback);
       value_index += size_of(field.type);
       continue;
     }
